@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title> Pkdex </title>
+  <meta name="description"
+    content="Pokédex interativa com dados da PokéAPI. Explore todos os Pokémon, seus tipos, habilidades e estatísticas." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- Barra do topo com logo, busca e filtros de geração -->
+  <header id="app-header">
+    <div class="header-inner">
+      <div class="logo" id="logo">
+        <svg class="pokeball-icon" viewBox="0 0 100 100" width="36" height="36">
+          <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" stroke-width="4" />
+          <path d="M2,50 H42 M58,50 H98" stroke="currentColor" stroke-width="4" />
+          <circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" stroke-width="4" />
+          <circle cx="50" cy="50" r="8" fill="currentColor" />
+          <path d="M2,50 Q50,10 98,50" fill="var(--red)" opacity="0.85" />
+        </svg>
+        <h1>Pkdex</h1>
+      </div>
+      <div class="search-container" id="search-container">
+        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input type="text" id="search-input" placeholder="Buscar Pokémon por nome ou número..." autocomplete="off" />
+      </div>
+      <div class="header-controls">
+        <div class="gen-filter" id="gen-filter">
+          <button class="gen-btn active" data-gen="all">Todos</button>
+          <button class="gen-btn" data-gen="1">Gen I</button>
+          <button class="gen-btn" data-gen="2">Gen II</button>
+          <button class="gen-btn" data-gen="3">Gen III</button>
+          <button class="gen-btn" data-gen="4">Gen IV</button>
+          <button class="gen-btn" data-gen="5">Gen V</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo principal da página -->
+  <main id="main-content">
+    <!-- Pokébola girando enquanto os dados carregam -->
+    <div class="loading-container" id="loading-container">
+      <div class="pokeball-spinner">
+        <div class="spinner-top"></div>
+        <div class="spinner-center"></div>
+        <div class="spinner-bottom"></div>
+      </div>
+      <p class="loading-text">Carregando Pokémon...</p>
+    </div>
+
+    <!-- Aqui os cards dos Pokémon são inseridos pelo JavaScript -->
+    <div class="pokemon-grid" id="pokemon-grid"></div>
+
+    <!-- Botão pra puxar mais Pokémon da API -->
+    <div class="load-more-container" id="load-more-container" style="display:none;">
+      <button id="load-more-btn" class="load-more-btn">
+        <span>Carregar mais Pokémon</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Aviso de quando a busca não acha nenhum Pokémon -->
+    <div class="no-results" id="no-results" style="display:none;">
+      <svg viewBox="0 0 100 100" width="80" height="80" opacity="0.4">
+        <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="3" />
+        <line x1="25" y1="25" x2="75" y2="75" stroke="currentColor" stroke-width="3" />
+      </svg>
+      <p>Nenhum Pokémon encontrado</p>
+    </div>
+  </main>
+
+  <!-- Modal que abre com os detalhes do Pokémon selecionado -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="pokemon-modal">
+      <button class="modal-close" id="modal-close" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <!-- Setas pra navegar entre os Pokémon sem fechar o modal -->
+      <button class="modal-nav modal-nav-prev" id="modal-prev" aria-label="Pokémon anterior">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+      <button class="modal-nav modal-nav-next" id="modal-next" aria-label="Próximo Pokémon">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="9 6 15 12 9 18" />
+        </svg>
+      </button>
+
+      <div class="modal-content" id="modal-content">
+        <!-- O conteúdo dos detalhes é montado pelo JS -->
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
