@@ -240,7 +240,33 @@ async function initialLoad() {
   loadingContainer.style.display = 'none';
 }
 
-// Filtragem — aplica a busca por nome/número nos Pokémon já carregados
+// Cache da lista completa de Pokémon (nome + id) pra busca global
+let allPokemonNamesList = null;
+let isSearching = false;
+
+// Busca a lista completa de nomes de Pokémon na API (só uma vez, depois fica em cache)
+async function fetchAllPokemonNames() {
+  if (allPokemonNamesList) return allPokemonNamesList;
+
+  try {
+    const range = GEN_RANGES[currentGen];
+    const limit = range.end - range.start + 1;
+    const res = await fetch(`${API_BASE}/pokemon?limit=${limit}&offset=${range.start - 1}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    allPokemonNamesList = data.results.map((p, i) => ({
+      name: p.name,
+      id: range.start + i,
+      url: p.url,
+    }));
+    return allPokemonNamesList;
+  } catch (err) {
+    console.error('Failed to fetch Pokémon names list:', err);
+    return [];
+  }
+}
+
+// Filtragem — aplica a busca por nome/número, buscando na API se necessário
 function applyFilters() {
   let filtered = [...allPokemonData];
 
@@ -263,6 +289,75 @@ function applyFilters() {
   }
 
   renderPokemonBatch(filtered);
+}
+
+// Busca global — procura em TODOS os Pokémon, não só nos já carregados
+async function searchAllPokemon(term) {
+  if (!term || isSearching) return;
+
+  isSearching = true;
+  const range = GEN_RANGES[currentGen];
+  const lowerTerm = term.toLowerCase();
+
+  // Mostra loading se não tiver resultados locais
+  if (displayedPokemon.length === 0) {
+    loadingContainer.style.display = 'flex';
+    noResults.style.display = 'none';
+  }
+
+  try {
+    const namesList = await fetchAllPokemonNames();
+
+    // Filtra os nomes que batem com a busca
+    const matches = namesList.filter(p =>
+      p.name.toLowerCase().includes(lowerTerm) ||
+      String(p.id).padStart(3, '0').includes(lowerTerm) ||
+      String(p.id) === lowerTerm
+    );
+
+    // Se o termo de busca mudou enquanto carregava, aborta
+    if (searchTerm !== term) {
+      isSearching = false;
+      return;
+    }
+
+    if (matches.length === 0) {
+      clearGrid();
+      noResults.style.display = 'flex';
+      loadingContainer.style.display = 'none';
+      isSearching = false;
+      return;
+    }
+
+    // Limita a 40 resultados pra não travar
+    const toFetch = matches.slice(0, 40);
+
+    // Busca os dados completos dos Pokémon encontrados
+    const results = await Promise.all(toFetch.map(p => fetchPokemon(p.id)));
+    const valid = results.filter(Boolean);
+
+    // Se o termo de busca mudou enquanto carregava, aborta
+    if (searchTerm !== term) {
+      isSearching = false;
+      return;
+    }
+
+    displayedPokemon = valid;
+    clearGrid();
+    loadingContainer.style.display = 'none';
+
+    if (valid.length === 0) {
+      noResults.style.display = 'flex';
+    } else {
+      noResults.style.display = 'none';
+      renderPokemonBatch(valid);
+    }
+  } catch (err) {
+    console.error('Search failed:', err);
+    loadingContainer.style.display = 'none';
+  }
+
+  isSearching = false;
 }
 
 // Modal de detalhes — mostra tudo sobre o Pokémon clicado
@@ -415,14 +510,32 @@ function navigateModal(direction) {
 
 // Eventos — busca, filtros, modal, teclado e clique no logo
 
-// Busca com debounce de 300ms (espera o cara parar de digitar)
+// Busca com debounce de 400ms (espera o cara parar de digitar)
 let searchTimeout;
 searchInput.addEventListener('input', (e) => {
   clearTimeout(searchTimeout);
-  searchTimeout = setTimeout(() => {
+  searchTimeout = setTimeout(async () => {
     searchTerm = e.target.value.trim();
+
+    if (!searchTerm) {
+      // Quando limpa a busca, volta a mostrar os Pokémon carregados normalmente
+      applyFilters();
+      const range = GEN_RANGES[currentGen];
+      if (range.start + currentOffset <= range.end) {
+        loadMoreContainer.style.display = 'flex';
+      }
+      return;
+    }
+
+    // Esconde o botão de carregar mais durante a busca
+    loadMoreContainer.style.display = 'none';
+
+    // Primeiro filtra localmente (resultado instantâneo)
     applyFilters();
-  }, 300);
+
+    // Depois busca globalmente na API (pega os que não foram carregados)
+    await searchAllPokemon(searchTerm);
+  }, 400);
 });
 
 // Troca de geração — reseta tudo e carrega os Pokémon daquela gen
@@ -436,6 +549,7 @@ genFilter.addEventListener('click', async (e) => {
   currentGen = btn.dataset.gen;
   currentOffset = 0;
   allPokemonData = [];
+  allPokemonNamesList = null; // Reseta cache de nomes ao trocar de geração
   searchTerm = '';
   searchInput.value = '';
   clearGrid();
